@@ -1,6 +1,8 @@
+# docker build -t ghcr.io/evocloud-dev/oamdev/velaux:0.1.0 --build-arg VERSION=1.12.0 .
+
 ARG BASE_IMAGE
 
-FROM node:16-alpine as ui-builder
+FROM node:20-alpine as ui-builder
 ARG VERSION
 WORKDIR /app/velaux
 ADD . .
