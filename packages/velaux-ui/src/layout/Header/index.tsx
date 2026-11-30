@@ -1,7 +1,6 @@
 import React, { Component } from 'react';
 import './index.less';
 import { Button, Dialog, Dropdown } from '@alifd/next';
-import axios from 'axios';
 import { connect } from 'dva';
 import { Link, routerRedux } from 'dva/router';
 import {
@@ -30,9 +29,7 @@ import SwitchLanguage from '../../components/SwitchButton/index';
 import { Translation } from '../../components/Translation';
 import i18n from '../../i18n';
 import type { AddonBaseStatus, Config, SystemInfo, LoginUserInfo } from '@velaux/data';
-import { getData, setData } from '../../utils/cache';
 import { locale } from '../../utils/locale';
-import { getBrowserNameAndVersion } from '../../utils/utils';
 import CloudShell from '../CloudShell';
 
 import { LayoutMode, Workspace } from '@velaux/data';
@@ -61,8 +58,6 @@ type State = {
   customisation: Customisation;
 };
 
-const TelemetryDataCollectionKey = 'telemetryDataCollection';
-const TelemetryDataCollectionServer = 'https://telemetry.kubevela.net/collecting';
 @connect((store: any) => {
   return { ...store.user, ...store.cloudshell, ...store.addons };
 })
@@ -102,9 +97,6 @@ class Header extends Component<Props, State> {
   loadSystemInfo = () => {
     this.props.dispatch({
       type: 'user/getSystemInfo',
-      callback: () => {
-        this.telemetryDataCollection();
-      },
     });
   };
 
@@ -113,48 +105,6 @@ class Header extends Component<Props, State> {
       type: 'addons/getEnabledAddons',
       payload: {},
     });
-  };
-
-  telemetryDataCollection = async () => {
-    const { systemInfo } = this.props;
-    if (!getData(TelemetryDataCollectionKey) && systemInfo?.enableCollection) {
-      try {
-        axios
-          .post(TelemetryDataCollectionServer, this.buildTelemetryData())
-          .catch()
-          .then(() => {
-            this.setCache();
-          });
-      } catch {}
-    }
-  };
-
-  buildTelemetryData = () => {
-    const { systemInfo } = this.props;
-    return {
-      platformID: systemInfo?.platformID,
-      installTime: systemInfo?.installTime,
-      version: (systemInfo?.systemVersion?.velaVersion || '') + +'/' + (systemInfo?.systemVersion?.gitVersion || ''),
-      clusterCount: systemInfo?.statisticInfo.clusterCount || '',
-      appCount: systemInfo?.statisticInfo.appCount || '',
-      enableAddonList: systemInfo?.statisticInfo.enableAddonList || {},
-      componentDefinitionTopList: systemInfo?.statisticInfo.componentDefinitionTopList,
-      traitDefinitionTopList: systemInfo?.statisticInfo.traitDefinitionTopList,
-      workflowStepDefinitionTopList: systemInfo?.statisticInfo.workflowDefinitionTopList,
-      policyDefinitionTopList: systemInfo?.statisticInfo.policyDefinitionTopList,
-      browserInfo: {
-        language: navigator.language,
-        nameAndVersion: getBrowserNameAndVersion(),
-        screenWidth: window.screen.width,
-        screenHeight: window.screen.height,
-      },
-    };
-  };
-
-  setCache = () => {
-    const now = new Date();
-    now.setHours(now.getHours() + 24);
-    setData(TelemetryDataCollectionKey, 'true', now);
   };
 
   loadUserInfo = () => {
@@ -273,7 +223,7 @@ class Header extends Component<Props, State> {
           <a
             className="sidebar-footer-item"
             title="EvoCloud Documents"
-            href="https://www.evocloud.dev/documentation"
+            href="https://docs.evocloud.dev/"
             target="_blank"
             rel="noopener noreferrer"
           >

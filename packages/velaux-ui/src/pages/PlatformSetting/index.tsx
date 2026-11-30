@@ -1,10 +1,9 @@
-import { Field, Grid, Radio, Input, Message, Switch, Select, Dialog, Button, Form } from '@alifd/next';
+import { Field, Grid, Radio, Input, Message, Select, Dialog, Button, Form } from '@alifd/next';
 import { connect } from 'dva';
 import { routerRedux } from 'dva/router';
 import React from 'react';
 import { AiOutlineDelete, AiOutlinePlus } from 'react-icons/ai';
 import { v4 as uuid } from 'uuid';
-import { MdOutlineHelpCenter } from 'react-icons/md';
 
 import { getDexConfig } from '../../api/authentication';
 import { getProjectList, getProjectRoles } from '../../api/project';
@@ -16,7 +15,6 @@ import { locale } from '../../utils/locale';
 import { checkPermission } from '../../utils/permission';
 import { CustomSelect } from '../../components/CustomSelect';
 import { If } from '../../components/If';
-import Item from '../../components/Item';
 import CustomisationCard from './components/Customisation';
 import { SettingsSection } from './components/SettingsSection';
 import { ListTitle } from '../../components/ListTitle';
@@ -91,7 +89,6 @@ class PlatformSetting extends React.Component<Props, State> {
       callback: (systemInfo: SystemInfo) => {
         this.field.setValues({
           loginType: systemInfo.loginType,
-          enableCollection: systemInfo.enableCollection,
         });
         const items: Array<{ id: string; name: string; roles: string[] }> = [];
         systemInfo.dexUserDefaultProjects?.map((item) => {
@@ -107,7 +104,7 @@ class PlatformSetting extends React.Component<Props, State> {
       if (errs) {
         return;
       }
-      const { enableCollection, loginType, velaAddress } = values;
+      const { loginType, velaAddress } = values;
       const projectMaps: Record<
         string,
         {
@@ -135,7 +132,9 @@ class PlatformSetting extends React.Component<Props, State> {
       });
 
       const param = {
-        enableCollection,
+        // Usage statistics are never sent, so their switch is gone and the
+        // setting is saved as off.
+        enableCollection: false,
         loginType,
         velaAddress,
         dexUserDefaultProjects: Object.keys(projectMaps).map((key) => {
@@ -314,7 +313,7 @@ class PlatformSetting extends React.Component<Props, State> {
       <div className="settings-page">
         <ListTitle
           title="Settings"
-          subTitle="Sign-in, usage data and branding for this VelaUX"
+          subTitle="Sign-in and branding for this VelaUX"
           extButtons={[
             version || gitVersion ? (
               <span key="version" className="settings-version" title={gitVersion}>
@@ -405,36 +404,6 @@ class PlatformSetting extends React.Component<Props, State> {
                 </Form.Item>
               </Col>
             </Row>
-          </SettingsSection>
-
-          <SettingsSection
-            title={
-              <span>
-                <Translation>User experience improvement plan</Translation>
-                <a
-                  target="_blank"
-                  href="https://kubevela.io/docs/reference/user-improvement-plan"
-                  rel="noopener noreferrer"
-                >
-                  <MdOutlineHelpCenter size={16} style={{ marginLeft: '4px', verticalAlign: 'text-bottom' }} />
-                </a>
-              </span>
-            }
-            actions={saveButton}
-          >
-            <Item
-              label={i18n.t('Contribution')}
-              value={
-                <Switch
-                  size="medium"
-                  {...this.field.init('enableCollection', {
-                    rules: [{ required: true }],
-                    initValue: systemInfo.enableCollection,
-                  })}
-                  checked={this.field.getValue('enableCollection')}
-                />
-              }
-            />
           </SettingsSection>
         </Form>
         <CustomisationCard />

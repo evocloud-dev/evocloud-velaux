@@ -116,7 +116,7 @@ class ResetPassword extends React.Component<Props, State> {
                           pattern: checkUserPassword,
                           message: (
                             <Translation>
-                              Password must contain at least one letter and one number, and be 8-16 characters long
+                              Password must be 8-64 characters with at least one letter and one number. Symbols like !@#$%^&* are allowed.
                             </Translation>
                           ),
                         },
