@@ -19,6 +19,7 @@ import {
 import logo from '../../assets/evocloud/evocloud-logo-dark.svg';
 import logoDark from '../../assets/evocloud/evocloud-logo.svg';
 import logoMark from '../../assets/evocloud/evocloud-mark.svg';
+import { logout } from '../../api/authentication';
 import { loadCustomisation } from '../../api/customisation';
 import type { Customisation } from '../../services/CustomisationService';
 import { customisationService } from '../../services/CustomisationService';
@@ -166,13 +167,17 @@ class Header extends Component<Props, State> {
   };
 
   onLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('refreshToken');
-    this.props.dispatch(
-      routerRedux.push({
-        pathname: '/login',
-      })
-    );
+    const signOut = () => {
+      localStorage.removeItem('token');
+      localStorage.removeItem('refreshToken');
+      this.props.dispatch(
+        routerRedux.push({
+          pathname: '/login',
+        })
+      );
+    };
+    // Ends the session on the server too; the browser signs out whether or not that succeeds.
+    logout().finally(signOut);
   };
 
   checkEnabledAddon = (addonName: string) => {

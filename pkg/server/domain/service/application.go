@@ -25,6 +25,7 @@ import (
 	"math/rand"
 	"reflect"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -186,10 +187,7 @@ func listApp(ctx context.Context, ds datastore.DataStore, listOptions apisv1.Lis
 		if !ok {
 			continue
 		}
-		if listOptions.Query != "" &&
-			!strings.Contains(appModel.Alias, listOptions.Query) &&
-			strings.Contains(appModel.Name, listOptions.Query) &&
-			strings.Contains(appModel.Description, listOptions.Query) {
+		if !matchesQuery(appModel, listOptions.Query) {
 			continue
 		}
 		if !addonFilter(appModel, listOptions.Addons) {
@@ -352,6 +350,18 @@ func (c *applicationServiceImpl) GetApplicationStatus(ctx context.Context, appmo
 	return status, err
 }
 
+// recordDeployedGeneration annotates the Application with the generation VelaUX just deployed, so a later change made
+// elsewhere can be told apart. Annotations don't move the generation.
+func (c *applicationServiceImpl) recordDeployedGeneration(ctx context.Context, app *v1beta1.Application) error {
+	var current v1beta1.Application
+	if err := c.KubeClient.Get(ctx, client.ObjectKeyFromObject(app), &current); err != nil {
+		return err
+	}
+	patch := client.MergeFrom(current.DeepCopy())
+	metav1.SetMetaDataAnnotation(&current.ObjectMeta, model.AnnotationDeployedGeneration, strconv.FormatInt(current.Generation, 10))
+	return c.KubeClient.Patch(ctx, &current, patch)
+}
+
 // applicationStatus reads an Application's status from the cluster.
 func (c *applicationServiceImpl) applicationStatus(ctx context.Context, namespace, name string) (*apisv1.ApplicationStatus, error) {
 	obj := &unstructured.Unstructured{}
@@ -387,6 +397,9 @@ func applicationStatusFrom(obj *unstructured.Unstructured) (*apisv1.ApplicationS
 	status.ReconcileInterval = annotations[oam.AnnotationReconcileInterval]
 	status.RestartWorkflow = annotations[oam.AnnotationWorkflowRestart]
 	status.AutoUpdate = annotations[oam.AnnotationAutoUpdate] == True
+	if deployed, ok := annotations[model.AnnotationDeployedGeneration]; ok {
+		status.ChangedOutsideVelaUX = deployed != strconv.FormatInt(obj.GetGeneration(), 10)
+	}
 	if obj.GetGeneration() > status.ObservedGeneration {
 		status.Phase = common.ApplicationStarting
 	}
@@ -541,6 +554,9 @@ func (c *applicationServiceImpl) PublishApplicationTemplate(_ context.Context, _
 
 // CreateApplication create application
 func (c *applicationServiceImpl) CreateApplication(ctx context.Context, req apisv1.CreateApplicationRequest) (*apisv1.ApplicationBase, error) {
+	if err := requireAuthorizedProject(ctx, req.Project); err != nil {
+		return nil, err
+	}
 	if req.WorkflowMode != "" && req.WorkflowMode != "StepByStep" && req.WorkflowMode != "DAG" {
 		return nil, bcode.ErrWorkflowMode
 	}
@@ -1004,6 +1020,10 @@ func (c *applicationServiceImpl) Deploy(ctx context.Context, app *model.Applicat
 
 		klog.Errorf("deploy appUtil %s failure %s", app.PrimaryKey(), err.Error())
 		return nil, deployApplyError(err)
+	}
+
+	if err := c.recordDeployedGeneration(ctx, oamApp); err != nil {
+		klog.Warningf("failed to record the deployed generation of %s: %s", app.PrimaryKey(), err.Error())
 	}
 
 	// step5: create workflow record
@@ -2403,6 +2423,21 @@ func (c *applicationServiceImpl) findAllBindingPolicyWorkflowStep(ctx context.Co
 		}
 	}
 	return res, nil
+}
+
+// matchesQuery reports whether an app's name, alias or description contains query, ignoring
+// case; an empty query matches every app.
+func matchesQuery(app *model.Application, query string) bool {
+	if query == "" {
+		return true
+	}
+	query = strings.ToLower(query)
+	for _, field := range []string{app.Name, app.Alias, app.Description} {
+		if strings.Contains(strings.ToLower(field), query) {
+			return true
+		}
+	}
+	return false
 }
 
 // definitionName is the definition a type names, without the version it may

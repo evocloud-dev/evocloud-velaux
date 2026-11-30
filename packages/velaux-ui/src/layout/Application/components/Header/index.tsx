@@ -4,15 +4,15 @@ import { routerRedux } from 'dva/router';
 import i18n from 'i18next';
 import React, { Component } from 'react';
 import { syncInfo } from '../../../../utils/appMeta';
-import { Breadcrumb } from '../../../../components/Breadcrumb';
+import { PageHeader } from '../../../../components/PageHeader';
 import { StatusBadge } from '../../../../components/StatusBadge';
 import type { EnvironmentStatus } from '../../../../pages/ApplicationList/components/AppStatus/health';
 import {
   healthLabels,
+  changedOutsideEnvs,
   pausedEnvs,
   summariseStatuses,
 } from '../../../../pages/ApplicationList/components/AppStatus/health';
-import './index.less';
 
 import { deployApplication } from '../../../../api/application';
 import { notifyDeployed } from '../../../../utils/deploy';
@@ -91,9 +91,30 @@ class ApplicationHeader extends Component<Props, State> {
     }
   };
 
-  // onDeploy deploys a workflow, asking first when its env is paused, since the
-  // deploy is written but does not roll out until a resume.
+  // onDeploy deploys a workflow.
   onDeploy = (workflowName?: string, force?: boolean) => {
+    const { applicationDetail } = this.props;
+    // The first deploy from here takes over an app applied outside VelaUX, so ask first.
+    if (!force && syncInfo(applicationDetail?.labels).fromCluster) {
+      Dialog.confirm({
+        title: i18n.t('Take over this application?').toString(),
+        content: i18n
+          .t(
+            'This application was applied outside VelaUX. Deploying from here makes VelaUX its source of truth: VelaUX pins the deployed version, so later changes made with kubectl or GitOps are accepted but not rolled out until they are deployed from VelaUX.'
+          )
+          .toString(),
+        onOk: () => this.onDeployUnpaused(workflowName, force),
+        style: { width: 520 },
+        locale: locale().Dialog,
+      });
+      return;
+    }
+    this.onDeployUnpaused(workflowName, force);
+  };
+
+  // onDeployUnpaused asks first when the workflow's env is paused, since the deploy is written but does not roll out
+  // until a resume.
+  onDeployUnpaused = (workflowName?: string, force?: boolean) => {
     const { workflows, applicationAllStatus } = this.props;
     const envName = workflows?.find((w) => w.name === workflowName)?.envName;
     if (!force && envName && pausedEnvs((applicationAllStatus || []) as EnvironmentStatus[]).includes(envName)) {
@@ -163,70 +184,77 @@ class ApplicationHeader extends Component<Props, State> {
     const { showDeployConfig, loading } = this.state;
     const summary = summariseStatuses((applicationAllStatus || []) as EnvironmentStatus[]);
     const paused = pausedEnvs((applicationAllStatus || []) as EnvironmentStatus[]);
+    const changedOutside = changedOutsideEnvs((applicationAllStatus || []) as EnvironmentStatus[]);
     const projectName = (applicationDetail && applicationDetail.project?.name) || '';
     return (
       <div>
-        <div className="app-head">
-          <Breadcrumb
-            items={[
-              {
-                to: '/projects/' + projectName + '/applications',
-                title: applicationDetail?.project?.alias || projectName,
-              },
-              {
-                to: `/applications/${applicationDetail?.name || ''}`,
-                title: (applicationDetail && (applicationDetail.alias || applicationDetail.name)) || '',
-              },
-            ]}
-          />
-          <div className="app-head-main">
-            <h1 className="app-head-name">{applicationDetail?.alias || applicationDetail?.name}</h1>
-            <StatusBadge tone={summary.health} label={healthLabels[summary.health]} />
-            {paused.length > 0 && (
-              <StatusBadge
-                tone="suspended"
-                label="Paused"
-                title={`${i18n.t('Reconciliation paused in')} ${paused.join(', ')}`}
-              />
-            )}
-            {applicationDetail?.readOnly && (
-              <StatusBadge
-                tone="neutral"
-                label="Read-only"
-                title={i18n.t('Managed by its addon: change it from the Addons page.').toString()}
-              />
-            )}
-            {syncInfo(applicationDetail?.labels).fromCluster && (
-              <StatusBadge
-                tone="neutral"
-                label="Synced from cluster"
-                title={i18n
-                  .t(
-                    'Managed as an Application in the cluster: VelaUX picks up its changes. Deploying from here makes VelaUX its source of truth.'
-                  )
-                  .toString()}
-              />
-            )}
-            {summary.components > 0 && (
-              <span className="app-head-meta">
-                {summary.healthyComponents}/{summary.components} <Translation>components healthy</Translation>
-              </span>
-            )}
-            <div className="app-head-actions">
-              <Permission
-                request={{
-                  resource: `project:${projectName}/application:${applicationDetail && applicationDetail.name}`,
-                  action: 'deploy',
-                }}
-                project={projectName}
-              >
-                <Button type="primary" disabled={applicationDetail?.readOnly} onClick={() => this.onDeployConfig()}>
-                  <Translation>Deploy</Translation>
-                </Button>
-              </Permission>
-            </div>
-          </div>
-        </div>
+        <PageHeader
+          breadcrumb={[
+            {
+              to: '/projects/' + projectName + '/applications',
+              title: applicationDetail?.project?.alias || projectName,
+            },
+            {
+              to: `/applications/${applicationDetail?.name || ''}`,
+              title: (applicationDetail && (applicationDetail.alias || applicationDetail.name)) || '',
+            },
+          ]}
+          title={applicationDetail?.alias || applicationDetail?.name}
+          actions={
+            <Permission
+              request={{
+                resource: `project:${projectName}/application:${applicationDetail && applicationDetail.name}`,
+                action: 'deploy',
+              }}
+              project={projectName}
+            >
+              <Button type="primary" disabled={applicationDetail?.readOnly} onClick={() => this.onDeployConfig()}>
+                <Translation>Deploy</Translation>
+              </Button>
+            </Permission>
+          }
+        >
+          <StatusBadge tone={summary.health} label={healthLabels[summary.health]} />
+          {paused.length > 0 && (
+            <StatusBadge
+              tone="suspended"
+              label="Paused"
+              title={`${i18n.t('Reconciliation paused in')} ${paused.join(', ')}`}
+            />
+          )}
+          {changedOutside.length > 0 && (
+            <StatusBadge
+              tone="suspended"
+              label="Changed outside VelaUX"
+              title={`${i18n.t(
+                'The Application changed after its last deploy from VelaUX and the change is not rolled out, in'
+              )} ${changedOutside.join(', ')}. ${i18n.t('Deploy from VelaUX to roll out what VelaUX holds.')}`}
+            />
+          )}
+          {applicationDetail?.readOnly && (
+            <StatusBadge
+              tone="neutral"
+              label="Read-only"
+              title={i18n.t('Managed by its addon: change it from the Addons page.').toString()}
+            />
+          )}
+          {syncInfo(applicationDetail?.labels).fromCluster && (
+            <StatusBadge
+              tone="neutral"
+              label="Synced from cluster"
+              title={i18n
+                .t(
+                  'Managed as an Application in the cluster: VelaUX picks up its changes. Deploying from here makes VelaUX its source of truth.'
+                )
+                .toString()}
+            />
+          )}
+          {summary.components > 0 && (
+            <span className="page-head-meta">
+              {summary.healthyComponents}/{summary.components} <Translation>components healthy</Translation>
+            </span>
+          )}
+        </PageHeader>
         <If condition={showDeployConfig}>
           {applicationDetail && envbinding && workflows && (
             <DeployConfig
