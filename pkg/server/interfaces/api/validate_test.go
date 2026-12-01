@@ -27,6 +27,7 @@ import (
 var _ = Describe("Test validate function", func() {
 	It("Test check name validate ", func() {
 		Expect(cmp.Diff(nameRegexp.MatchString("///Asd asda "), false)).Should(BeEmpty())
+		Expect(nameRegexp.MatchString(`ab\_c`)).Should(BeFalse(), "a backslash is not part of a name")
 		var app0 = apisv1.CreateApplicationRequest{
 			Name:    "a",
 			Project: "namespace",
@@ -105,7 +106,7 @@ var _ = Describe("Test validate function", func() {
 
 		invalidPwd = &apisv1.CreateUserRequest{
 			Name:     "user",
-			Password: "passwordpasswordpassword",
+			Password: "password1password1password1password1password1password1password1ab", // 65 characters, one over the limit
 			Email:    "test@example.com",
 		}
 		err = validate.Struct(invalidPwd)
@@ -119,9 +120,25 @@ var _ = Describe("Test validate function", func() {
 		err = validate.Struct(invalidPwd)
 		Expect(err).ShouldNot(BeNil())
 
+		invalidPwd = &apisv1.CreateUserRequest{
+			Name:     "user",
+			Password: "pass word1",
+			Email:    "test@example.com",
+		}
+		err = validate.Struct(invalidPwd)
+		Expect(err).ShouldNot(BeNil())
+
 		validPwd := &apisv1.CreateUserRequest{
 			Name:     "user",
 			Password: "password1",
+			Email:    "test@example.com",
+		}
+		err = validate.Struct(validPwd)
+		Expect(err).Should(BeNil())
+
+		validPwd = &apisv1.CreateUserRequest{
+			Name:     "user",
+			Password: "Adm1n!@#$%^&*",
 			Email:    "test@example.com",
 		}
 		err = validate.Struct(validPwd)

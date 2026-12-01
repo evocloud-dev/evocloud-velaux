@@ -30,7 +30,7 @@ import (
 var validate = validator.New()
 
 var (
-	nameRegexp  = regexp.MustCompile(`^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$`)
+	nameRegexp  = regexp.MustCompile(`^[a-z0-9]([-a-z0-9]*[a-z0-9])?$`)
 	emailRegexp = regexp.MustCompile(`^[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,4}$`)
 	// versionRegexp is a definition version as a pinned type writes it after @:
 	// v2 for a numbered revision, v1.1.0 for a named one.
@@ -126,13 +126,18 @@ func ValidateEmail(fl validator.FieldLevel) bool {
 	return emailRegexp.MatchString(value)
 }
 
-// ValidatePassword custom check password field
+// ValidatePassword custom check password field.
+//
+// A password is 8-64 characters long, contains at least one letter and one
+// number, and may use any printable ASCII symbol such as !@#$%^&*. Spaces and
+// non-ASCII characters are rejected, which also keeps every valid password
+// under bcrypt's 72-byte limit.
 func ValidatePassword(fl validator.FieldLevel) bool {
 	value := fl.Field().String()
 	if value == "" {
 		return true
 	}
-	if len(value) < 8 || len(value) > 16 {
+	if len(value) < 8 || len(value) > 64 {
 		return false
 	}
 	// go's regex doesn't support backtracking so check the password with a loop
@@ -140,6 +145,8 @@ func ValidatePassword(fl validator.FieldLevel) bool {
 	num := false
 	for _, c := range value {
 		switch {
+		case c < '!' || c > '~':
+			return false
 		case unicode.IsNumber(c):
 			num = true
 		case unicode.IsLetter(c):

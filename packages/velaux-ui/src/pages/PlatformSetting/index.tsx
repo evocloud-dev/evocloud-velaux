@@ -1,10 +1,9 @@
-import { Field, Grid, Radio, Input, Message, Switch, Select, Dialog, Card, Button, Form } from '@alifd/next';
+import { Field, Grid, Radio, Input, Message, Select, Dialog, Button, Form } from '@alifd/next';
 import { connect } from 'dva';
 import { routerRedux } from 'dva/router';
 import React from 'react';
 import { AiOutlineDelete, AiOutlinePlus } from 'react-icons/ai';
 import { v4 as uuid } from 'uuid';
-import { MdOutlineHelpCenter } from 'react-icons/md';
 
 import { getDexConfig } from '../../api/authentication';
 import { getProjectList, getProjectRoles } from '../../api/project';
@@ -16,8 +15,10 @@ import { locale } from '../../utils/locale';
 import { checkPermission } from '../../utils/permission';
 import { CustomSelect } from '../../components/CustomSelect';
 import { If } from '../../components/If';
-import Item from '../../components/Item';
 import CustomisationCard from './components/Customisation';
+import { SettingsSection } from './components/SettingsSection';
+import { ListTitle } from '../../components/ListTitle';
+import './index.less';
 import { Dispatch } from 'redux';
 
 const { Col, Row } = Grid;
@@ -37,6 +38,9 @@ type State = {
   projects?: Project[];
   roles?: ProjectRoleBase[];
 };
+
+// knownVersion is a version the server reported, or undefined for a build without one.
+const knownVersion = (v?: string) => (v && v !== 'UNKNOWN' ? v : undefined);
 
 type QuickShowRet = {
   hide: () => void;
@@ -85,7 +89,6 @@ class PlatformSetting extends React.Component<Props, State> {
       callback: (systemInfo: SystemInfo) => {
         this.field.setValues({
           loginType: systemInfo.loginType,
-          enableCollection: systemInfo.enableCollection,
         });
         const items: Array<{ id: string; name: string; roles: string[] }> = [];
         systemInfo.dexUserDefaultProjects?.map((item) => {
@@ -101,7 +104,7 @@ class PlatformSetting extends React.Component<Props, State> {
       if (errs) {
         return;
       }
-      const { enableCollection, loginType, velaAddress } = values;
+      const { loginType, velaAddress } = values;
       const projectMaps: Record<
         string,
         {
@@ -129,7 +132,9 @@ class PlatformSetting extends React.Component<Props, State> {
       });
 
       const param = {
-        enableCollection,
+        // Usage statistics are never sent, so their switch is gone and the
+        // setting is saved as off.
+        enableCollection: false,
         loginType,
         velaAddress,
         dexUserDefaultProjects: Object.keys(projectMaps).map((key) => {
@@ -240,7 +245,7 @@ class PlatformSetting extends React.Component<Props, State> {
     const newRedirectURl = encodeURIComponent(redirectURL);
     return `${this.field.getValue(
       'velaAddress'
-    )}/dex/auth?client_id=${clientID}&redirect_uri=${newRedirectURl}&response_type=code&scope=openid+profile+email+offline_access&state=velaux`;
+    )}/dex/auth?client_id=${clientID}&redirect_uri=${newRedirectURl}&response_type=code&scope=openid+profile+email+groups+offline_access&state=velaux`;
   };
 
   onAddItem = () => {
@@ -297,27 +302,28 @@ class PlatformSetting extends React.Component<Props, State> {
   render() {
     const { systemInfo } = this.props;
     const { defaultProjectItems } = this.state;
+    const version = knownVersion(systemInfo.systemVersion?.velaVersion);
+    const gitVersion = knownVersion(systemInfo.systemVersion?.gitVersion);
+    const saveButton = (
+      <Button type="primary" onClick={this.onUpdate}>
+        <Translation>Save</Translation>
+      </Button>
+    );
     return (
-      <div className="container">
-        <Card locale={locale().Card} contentHeight="auto" style={{ marginBottom: 'var(--spacing-4)' }}>
-          <div className="setting-version">
-            <Row>
-              <Col span={12}>
-                <Item label="Version" value={systemInfo.systemVersion?.velaVersion}></Item>
-              </Col>
-              <Col span={12}>
-                <Item label="GitVersion" value={systemInfo.systemVersion?.gitVersion}></Item>
-              </Col>
-            </Row>
-          </div>
-        </Card>
+      <div className="settings-page">
+        <ListTitle
+          title="Settings"
+          subTitle="Sign-in and branding for this VelaUX"
+          extButtons={[
+            version || gitVersion ? (
+              <span key="version" className="settings-version" title={gitVersion}>
+                <Translation>Version</Translation> {version || gitVersion}
+              </span>
+            ) : null,
+          ]}
+        />
         <Form field={this.field} labelCol={{ fixedSpan: 8 }} wrapperCol={{ span: 16 }}>
-          <Card
-            style={{ marginBottom: '16px' }}
-            locale={locale().Card}
-            contentHeight="200px"
-            title={<Translation>User authentication configuration</Translation>}
-          >
+          <SettingsSection title={<Translation>User authentication configuration</Translation>} actions={saveButton}>
             <Row wrap={true}>
               <Col span={24}>
                 <Form.Item required={true} label={i18n.t('User login mode').toString()}>
@@ -356,11 +362,6 @@ class PlatformSetting extends React.Component<Props, State> {
               </Col>
               <Col span={24}>
                 <Form.Item label={i18n.t('Setting the default projects for the dex login user').toString()}>
-                  <div className="flexright" style={{ marginBottom: '8px' }}>
-                    <Button onClick={this.onAddItem}>
-                      <AiOutlinePlus />
-                    </Button>
-                  </div>
                   {defaultProjectItems.map((item) => {
                     return (
                       <Row id={item.id} key={item.id}>
@@ -389,57 +390,21 @@ class PlatformSetting extends React.Component<Props, State> {
                             />
                           </Form.Item>
                         </Col>
-                        <Col span={4}>
-                          <div className="flexright">
-                            <Button onClick={() => this.onRemoveItem(item.id)}>
-                              <AiOutlineDelete />
-                            </Button>
-                          </div>
+                        <Col span={4} style={{ padding: '0 4px' }}>
+                          <Button onClick={() => this.onRemoveItem(item.id)}>
+                            <AiOutlineDelete />
+                          </Button>
                         </Col>
                       </Row>
                     );
                   })}
+                  <Button onClick={this.onAddItem}>
+                    <AiOutlinePlus /> <Translation>Add</Translation>
+                  </Button>
                 </Form.Item>
               </Col>
             </Row>
-          </Card>
-
-          <Card
-            style={{ marginBottom: '16px' }}
-            locale={locale().Card}
-            contentHeight="200px"
-            title={
-              <span>
-                <Translation>User experience improvement plan</Translation>
-                <a
-                  target="_blank"
-                  href="https://kubevela.io/docs/reference/user-improvement-plan"
-                  rel="noopener noreferrer"
-                >
-                  <MdOutlineHelpCenter size={16} style={{ marginLeft: '4px' }}></MdOutlineHelpCenter>
-                </a>
-              </span>
-            }
-          >
-            <Item
-              label={i18n.t('Contribution')}
-              value={
-                <Switch
-                  size="medium"
-                  {...this.field.init('enableCollection', {
-                    rules: [{ required: true }],
-                    initValue: systemInfo.enableCollection,
-                  })}
-                  checked={this.field.getValue('enableCollection')}
-                />
-              }
-            />
-          </Card>
-          <div className="flexright">
-            <Button type="primary" onClick={this.onUpdate}>
-              <Translation>Submit</Translation>
-            </Button>
-          </div>
+          </SettingsSection>
         </Form>
         <CustomisationCard />
       </div>

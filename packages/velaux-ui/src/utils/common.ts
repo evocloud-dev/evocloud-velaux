@@ -229,10 +229,14 @@ export const replaceUrl = function (text: string) {
   return str;
 };
 
-export const checkUserPassword = /^(?=.*[0-9])(?=.*[a-zA-Z])([a-zA-Z0-9]{8,16})$/;
+/**
+ * 8-64 characters, at least one letter and one number, and any printable
+ * ASCII symbol (!@#$%^&* and so on). No spaces. Matches the server's rule.
+ */
+export const checkUserPassword = /^(?=.*[0-9])(?=.*[a-zA-Z])[!-~]{8,64}$/;
 
 export function isMatchBusinessCode(businessCode: number) {
-  const tokenExpiredList = [12002, 12010];
+  const tokenExpiredList = [12002, 12010, 12013];
   return tokenExpiredList.includes(businessCode);
 }
 

@@ -32,9 +32,23 @@ export function quantityToScalar(quantity: string): number | bigint {
   }
   switch (suffix) {
     case 'n':
-      return Number(quantity.substr(0, quantity.length - 1)).valueOf() / 100_000_000.0;
+      return Number(quantity.substr(0, quantity.length - 1)).valueOf() / 1_000_000_000.0;
+    case 'u':
+      return Number(quantity.substr(0, quantity.length - 1)).valueOf() / 1_000_000.0;
     case 'm':
       return Number(quantity.substr(0, quantity.length - 1)).valueOf() / 1000.0;
+    case 'k':
+      return BigInt(quantity.substr(0, quantity.length - 1)) * BigInt(1000);
+    case 'M':
+      return BigInt(quantity.substr(0, quantity.length - 1)) * BigInt(1000 * 1000);
+    case 'G':
+      return BigInt(quantity.substr(0, quantity.length - 1)) * BigInt(1000 * 1000 * 1000);
+    case 'T':
+      return BigInt(quantity.substr(0, quantity.length - 1)) * BigInt(1000 * 1000 * 1000) * BigInt(1000);
+    case 'P':
+      return BigInt(quantity.substr(0, quantity.length - 1)) * BigInt(1000 * 1000 * 1000) * BigInt(1000 * 1000);
+    case 'E':
+      return BigInt(quantity.substr(0, quantity.length - 1)) * BigInt(1000 * 1000 * 1000) * BigInt(1000 * 1000 * 1000);
     case 'Ki':
       return BigInt(quantity.substr(0, quantity.length - 2)) * BigInt(1024);
     case 'Mi':
@@ -134,51 +148,6 @@ export function getSelectLabel(data: Array<{ name: string; alias?: string }>): A
 
 export function getMatchParamObj(match: { params: any }, name: string) {
   return match.params && match.params[name];
-}
-
-/**
- * Get browser name agent version
- * return browser name version
- * */
-export function getBrowserNameAndVersion() {
-  const agent = navigator.userAgent.toLowerCase();
-  const regStr_ie = /msie [\d.]+/gi;
-  const regStr_ff = /firefox\/[\d.]+/gi;
-  const regStr_chrome = /chrome\/[\d.]+/gi;
-  const regStr_saf = /safari\/[\d.]+/gi;
-  let browserNV: any;
-  //IE
-  if (agent.indexOf('msie') > 0) {
-    browserNV = agent.match(regStr_ie);
-  }
-  //firefox
-  if (agent.indexOf('firefox') > 0) {
-    browserNV = agent.match(regStr_ff);
-  }
-  //Chrome
-  if (agent.indexOf('chrome') > 0) {
-    browserNV = agent.match(regStr_chrome);
-  }
-  //Safari
-  if (agent.indexOf('safari') > 0 && agent.indexOf('chrome') < 0) {
-    browserNV = agent.match(regStr_saf);
-  }
-  browserNV = browserNV.toString();
-  //other
-  if ('' == browserNV) {
-    browserNV = 'Is not a standard browser';
-  }
-  //Here does not display "/"
-  if (browserNV.indexOf('firefox') != -1 || browserNV.indexOf('chrome') != -1) {
-    browserNV = browserNV.replace('/', '');
-  }
-  //Here does not display space
-  if (browserNV.indexOf('msie') != -1) {
-    //msie replace IE & trim space
-    browserNV = browserNV.replace('msie', 'ie').replace(/\s/g, '');
-  }
-  //return eg:ie9.0 firefox34.0 chrome37.0
-  return browserNV;
 }
 
 export function downloadStringFile(content: string, filename: string) {

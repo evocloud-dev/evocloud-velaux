@@ -10,7 +10,7 @@ import { Translation } from '../../components/Translation';
 import i18n from '../../i18n';
 import './index.less';
 import type { DexConfig } from '@velaux/data';
-import { checkName, checkUserPassword } from '../../utils/common';
+import { checkName } from '../../utils/common';
 import { AiOutlineQuestionCircle } from 'react-icons/ai';
 import EditPlatFormUserDialog from '../../layout/Header/components/EditPlatFormUserDialog';
 
@@ -100,6 +100,9 @@ export default class LoginPage extends Component<Props, State> {
   };
 
   handleSubmit = () => {
+    if (this.state.loginLoading) {
+      return;
+    }
     this.field.validate((error: any, values: any) => {
       if (error) {
         return;
@@ -136,7 +139,7 @@ export default class LoginPage extends Component<Props, State> {
     if (this.state.dexConfig) {
       const { clientID, issuer, redirectURL } = this.state.dexConfig;
       const newRedirectURl = encodeURIComponent(redirectURL);
-      const dexClientURL = `${issuer}/auth?client_id=${clientID}&redirect_uri=${newRedirectURl}&response_type=code&scope=openid+profile+email+offline_access&state=velaux`;
+      const dexClientURL = `${issuer}/auth?client_id=${clientID}&redirect_uri=${newRedirectURl}&response_type=code&scope=openid+profile+email+groups+offline_access&state=velaux`;
       window.location.href = dexClientURL;
     }
   };
@@ -172,7 +175,7 @@ export default class LoginPage extends Component<Props, State> {
             <div style={{ flex: '1 1 0%' }} />
             <div className="right">
               <div className="vela-item">
-                <a title="EvoCloud Documents" href="https://www.evocloud.dev/documentation" target="_blank" rel="noopener noreferrer">
+                <a title="EvoCloud Documents" href="https://docs.evocloud.dev/" target="_blank" rel="noopener noreferrer">
                   <AiOutlineQuestionCircle size={18} />
                 </a>
               </div>
@@ -196,7 +199,7 @@ export default class LoginPage extends Component<Props, State> {
                       <img src={this.state.logoURL || Logo} />
                     </div>
                     <h3 className="login-title-description">
-                      <Translation>Sign in to the EvoCloud console</Translation>
+                      <Translation>Sign in to EvoCloud Self-service Portal</Translation>
                     </h3>
                     <Form
                       onSubmitCapture={(e) => {
@@ -238,12 +241,7 @@ export default class LoginPage extends Component<Props, State> {
                             rules: [
                               {
                                 required: true,
-                                pattern: checkUserPassword,
-                                message: (
-                                  <Translation>
-                                    The password should be 8-16 bits and contain at least one number and one letter
-                                  </Translation>
-                                ),
+                                message: <Translation>Please input the password</Translation>,
                               },
                             ],
                           })}

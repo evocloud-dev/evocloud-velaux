@@ -29,6 +29,8 @@ import { MdConfirmationNumber } from 'react-icons/md';
 import { locationService } from './LocationService';
 import { checkPermission } from '../utils/permission';
 import { getPluginSrv } from './PluginService';
+import { customisationService } from './CustomisationService';
+import { menuShown } from '../utils/menus';
 
 const defaultWorkspaces: Workspace[] = [
   {
@@ -320,7 +322,28 @@ const defaultWorkspaceMenus: Menu[] = [
     label: 'Settings',
     name: 'settings',
     permission: { resource: 'systemSetting', action: 'update' },
-    relatedRoute: ['/settings'],
+    relatedRoute: ['^/settings$'],
+  },
+  {
+    workspace: 'admin',
+    type: MenuTypes.Workspace,
+    to: '/settings/group-mappings',
+    icon: <AiFillSetting></AiFillSetting>,
+    label: 'Group Mappings',
+    name: 'group-mappings',
+    permission: { resource: 'role:*', action: 'update' },
+    relatedRoute: ['^/settings/group-mappings$'],
+  },
+  {
+    catalog: 'Admin',
+    workspace: 'admin',
+    type: MenuTypes.Workspace,
+    to: '/settings/project-access',
+    icon: <RiUserSettingsFill></RiUserSettingsFill>,
+    label: 'Project Access',
+    name: 'project-access',
+    permission: { resource: 'project:*', action: 'delete' },
+    relatedRoute: ['^/settings/project-access$'],
   },
 ];
 
@@ -427,7 +450,7 @@ export class MenuWrapper implements MenuService {
     this.menus
       .filter((menu) => menu.workspace == workspace.name)
       .map((menu) => {
-        if (!checkPermission(menu.permission, '?', user)) {
+        if (!checkPermission(menu.permission, '?', user) || !menuShown(menu, customisationService.get())) {
           return;
         }
         const catalog = menus.filter((m) => m.catalog == menu.catalog);
