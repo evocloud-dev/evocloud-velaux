@@ -5,32 +5,31 @@ import { useTranslation } from 'react-i18next';
 import { TbLanguage } from 'react-icons/tb';
 
 import { getLanguage } from '../../utils/common';
+import type { Language } from '../../utils/common';
+
+const languages: Array<{ code: Language; label: string; now: string }> = [
+  { code: 'en', label: 'English', now: '(Now)' },
+  { code: 'fr', label: 'Français', now: '(Actuelle)' },
+];
 
 const SwitchLanguage = () => {
   const { i18n } = useTranslation();
-  const _isEnglish = getLanguage() === 'en';
-  const [isEnglish, setIsEnglish] = useState(_isEnglish);
+  const [current, setCurrent] = useState<Language>(getLanguage());
   return (
     <Dropdown trigger={<TbLanguage size="18" />}>
       <Menu>
-        <Menu.Item
-          onClick={() => {
-            i18n.changeLanguage('en');
-            localStorage.setItem('lang', 'en');
-            setIsEnglish(true);
-          }}
-        >
-          English {isEnglish ? '(Now)' : ''}
-        </Menu.Item>
-        <Menu.Item
-          onClick={() => {
-            i18n.changeLanguage('zh');
-            localStorage.setItem('lang', 'zh');
-            setIsEnglish(false);
-          }}
-        >
-          中文{!isEnglish ? '(当前)' : ''}
-        </Menu.Item>
+        {languages.map(({ code, label, now }) => (
+          <Menu.Item
+            key={code}
+            onClick={() => {
+              i18n.changeLanguage(code);
+              localStorage.setItem('lang', code);
+              setCurrent(code);
+            }}
+          >
+            {label} {current === code ? now : ''}
+          </Menu.Item>
+        ))}
       </Menu>
     </Dropdown>
   );
