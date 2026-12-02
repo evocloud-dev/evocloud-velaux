@@ -1,15 +1,14 @@
-import { Grid, Icon, Select, Input, Button } from '@alifd/next';
-import React, { Fragment } from 'react';
+import { Select, Input, Button } from '@alifd/next';
+import React from 'react';
+import { AiOutlineSearch } from 'react-icons/ai';
 
 import Permission from '../../../../components/Permission';
 import { Translation } from '../../../../components/Translation';
 import i18n from '../../../../i18n';
 import type { Env , Target } from '@velaux/data';
 import { locale } from '../../../../utils/locale';
-import './index.less';
+import '../../../ApplicationList/components/SelectSearch/index.less';
 import type { ShowMode } from '../../../ApplicationList';
-
-const { Row, Col } = Grid;
 
 type Props = {
   targetList?: Target[];
@@ -135,95 +134,78 @@ class SelectSearch extends React.Component<Props, State> {
     });
 
     return (
-      <Fragment>
-        <Row className="project-select-wrapper border-radius-8 margin-top-20">
-          <Col span="20">
-            <Row wrap={true}>
-              <Col xl={4} m={4} s={8} xxs={24} style={{ padding: '0 8px' }}>
-                <Select
-                  locale={locale().Select}
-                  mode="single"
-                  size="large"
-                  onChange={this.onChangeEnv}
-                  dataSource={envSource}
-                  placeholder={i18n.t('Search by Environment')}
-                  className="item"
-                  hasClear
-                  value={envValue}
-                />
-              </Col>
-              <Col xl={4} m={4} s={8} xxs={24} style={{ padding: '0 8px' }}>
-                <Select
-                  locale={locale().Select}
-                  mode="single"
-                  size="large"
-                  onChange={this.onChangeTarget}
-                  dataSource={targetSource}
-                  placeholder={i18n.t('Search by Target')}
-                  className="item"
-                  hasClear
-                  value={targetValue}
-                />
-              </Col>
-              <Col xl={8} m={8} s={16} xxs={24} style={{ padding: '0 8px' }}>
-                <Select
-                  hasClear
-                  size="large"
-                  placeholder={i18n.t('Search by Label Selector').toString()}
-                  onChange={this.handleChangeLabel}
-                  showSearch
-                  mode="multiple"
-                  value={labelValue}
-                  className="item"
-                  dataSource={labelSource}
-                />
-              </Col>
-              <Col xl={4} m={8} s={8} xxs={24} style={{ padding: '0 8px' }}>
-                <Input
-                  innerAfter={<Icon type="search" size="xs" onClick={this.handleClickSearch} style={{ margin: 4 }} />}
-                  hasClear
-                  size="large"
-                  placeholder={i18n.t('Search by Name and Description etc')}
-                  onChange={this.handleChangName}
-                  onPressEnter={this.handleClickSearch}
-                  value={inputValue}
-                  className="item"
-                />
-              </Col>
-              <Col xl={4} s={8}>
-                <div className="show-mode">
-                  <Button.Group>
-                    <Button
-                      type={showMode == 'card' ? 'primary' : 'secondary'}
-                      onClick={() => this.props.setMode('card')}
-                    >
-                      Card
-                    </Button>
-                    <Button
-                      type={showMode == 'table' ? 'primary' : 'secondary'}
-                      onClick={() => this.props.setMode('table')}
-                    >
-                      Table
-                    </Button>
-                  </Button.Group>
-                </div>
-              </Col>
-            </Row>
-          </Col>
-          <Col span="4">
-            <div className="show-mode">
-              <Permission
-                request={{ resource: `project:${projectName}/application:*`, action: 'create' }}
-                project={projectName}
-              >
-                <Button className="create-btn-wrapper" type="primary" onClick={this.onCreateApplication}>
-                  <Translation>New Application</Translation>
-                </Button>
-              </Permission>
-            </div>
-          </Col>
-        </Row>
-      </Fragment>
+      <div className="app-filter-bar margin-top-20">
+        <Input
+          innerBefore={<AiOutlineSearch onClick={this.handleClickSearch} className="app-filter-bar-search-icon" />}
+          hasClear
+          placeholder={i18n.t('Search by name or description').toString()}
+          onChange={this.handleChangName}
+          onPressEnter={this.handleClickSearch}
+          value={inputValue}
+          className="app-filter-bar-search"
+        />
+        <Select
+          locale={locale().Select}
+          mode="single"
+          label={i18n.t('Environment').toString()}
+          placeholder={i18n.t('All').toString()}
+          onChange={this.onChangeEnv}
+          dataSource={envSource}
+          className="app-filter-bar-select"
+          hasClear
+          value={envValue}
+        />
+        <Select
+          locale={locale().Select}
+          mode="single"
+          label={i18n.t('Target').toString()}
+          placeholder={i18n.t('All').toString()}
+          onChange={this.onChangeTarget}
+          dataSource={targetSource}
+          className="app-filter-bar-select"
+          hasClear
+          value={targetValue}
+        />
+        <Select
+          hasClear
+          label={i18n.t('Labels').toString()}
+          placeholder={i18n.t('All').toString()}
+          onChange={this.handleChangeLabel}
+          showSearch
+          mode="multiple"
+          value={labelValue}
+          className="app-filter-bar-select labels"
+          dataSource={labelSource}
+        />
+        <div className="app-filter-bar-actions">
+          <div className="app-filter-bar-mode" role="group" aria-label="View">
+            <button
+              type="button"
+              className={showMode == 'card' ? 'active' : ''}
+              aria-pressed={showMode == 'card'}
+              onClick={() => this.props.setMode('card')}
+            >
+              <Translation>Card</Translation>
+            </button>
+            <button
+              type="button"
+              className={showMode == 'table' ? 'active' : ''}
+              aria-pressed={showMode == 'table'}
+              onClick={() => this.props.setMode('table')}
+            >
+              <Translation>Table</Translation>
+            </button>
+          </div>
+          <Permission
+            request={{ resource: `project:${projectName}/application:*`, action: 'create' }}
+            project={projectName}
+          >
+            <Button type="primary" onClick={this.onCreateApplication}>
+              <Translation>New Application</Translation>
+            </Button>
+          </Permission>
+        </div>
+      </div>
     );
   }
 }

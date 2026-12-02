@@ -279,7 +279,7 @@ class CustomisationCard extends React.Component<{}, State> {
               {iconURL && <img className="customisation-preview icon" src={iconURL} />}
             </div>
             {this.colour('sidebarColor', 'Sidebar colour', '#111827')}
-            {this.colour('accentColor', 'Accent colour', '#3b82f6')}
+            {this.colour('accentColor', 'Accent colour', '#204ceb')}
             <div className="customisation-field">
               <label>
                 <Translation>Show coming soon</Translation>

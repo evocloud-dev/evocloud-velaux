@@ -68,7 +68,7 @@ class SelectSearch extends React.Component<Props, State> {
     const { Row, Col } = Grid;
     const { Option } = Select;
     const { registries, extButtons } = this.props;
-    const queryPlaceholder = i18n.t('Search by Name and Description etc').toString();
+    const queryPlaceholder = i18n.t('Search by name or description').toString();
     const { registryValue, inputValue } = this.state;
 
     return (
