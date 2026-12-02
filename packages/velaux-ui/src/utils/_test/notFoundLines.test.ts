@@ -10,8 +10,8 @@ describe('pickNotFoundLine', () => {
     expect(pickNotFoundLine(() => 0.9999)).to.equal(notFoundLines[notFoundLines.length - 1]);
   });
 
-  it('has a Chinese translation for every line', () => {
-    const zh = JSON.parse(fs.readFileSync(path.join(__dirname, '../../locals/Zh/zh.json'), 'utf8'));
-    notFoundLines.forEach((line) => expect(zh, line).to.have.property(line));
+  it('has a French translation for every line', () => {
+    const fr = JSON.parse(fs.readFileSync(path.join(__dirname, '../../locals/Fr/fr.json'), 'utf8'));
+    notFoundLines.forEach((line) => expect(fr, line).to.have.property(line));
   });
 });

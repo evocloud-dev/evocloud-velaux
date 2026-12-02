@@ -7,7 +7,6 @@ import 'github-markdown-css/github-markdown-light.css';
 import { getDefinitionDoc } from '../../api/definitions';
 import Empty from '../../components/Empty';
 import { Translation } from '../../components/Translation';
-import { getLanguage } from '../../utils/common';
 import './index.less';
 import { definitionPlaceFrom } from '../../utils/definitionPlace';
 
@@ -30,7 +29,7 @@ const DefinitionDoc = (props: Props) => {
       where,
       name: definitionName,
       type: definitionType,
-      lang: getLanguage() === 'zh' ? 'zh' : 'en',
+      lang: 'en',
     })
       .then((res: any) => setMarkdown(res?.markdown))
       .finally(() => setLoading(false));

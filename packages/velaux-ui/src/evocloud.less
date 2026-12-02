@@ -324,6 +324,34 @@
   color: var(--sb-muted, @ec-muted);
 }
 
+// A form item laid out in the page's own columns, not Fusion's label grid,
+// puts its label above the field. Fusion still aligns that label right, which
+// only shows once a long label (French, say) wraps: its lines then hug the
+// right edge. Above a field a label reads from the left.
+.next-form-item:not(.next-row) > .next-form-item-label {
+  text-align: left;
+}
+
+// Options wrap rather than end in an ellipsis: a target or cluster name cut
+// short is one you can't tell from the next.
+.next-select-menu .next-menu-item {
+  height: auto;
+  min-height: 32px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  line-height: 20px;
+  white-space: normal;
+  .next-menu-item-inner,
+  .next-menu-item-text {
+    height: auto;
+    overflow: visible;
+    line-height: 20px;
+    white-space: normal;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+  }
+}
+
 /* ------------------------------------------------------------------ login */
 
 .login-topbar {

@@ -6,10 +6,14 @@ type Navigator = {
   language: string;
 };
 
-export function getLanguage() {
+export const languages = ['en', 'fr'] as const;
+export type Language = (typeof languages)[number];
+
+// getLanguage is the saved choice, else the browser's language, else English.
+export function getLanguage(): Language {
   const navigator: Navigator = window.navigator;
-  const lang = navigator.language || 'en';
-  return localStorage.getItem('lang') || lang.split('-')[0];
+  const lang = localStorage.getItem('lang') || (navigator.language || 'en').split('-')[0];
+  return (languages as readonly string[]).includes(lang) ? (lang as Language) : 'en';
 }
 
 export function isMock() {
